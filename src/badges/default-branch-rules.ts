@@ -6,6 +6,7 @@ interface DefaultBranchRuleBadgeOptions {
   id: string;
   label: string;
   ruleType: string;
+  absentRuleResult?: "disabled" | "unknown";
 }
 
 export const defaultBranchForcePushesBlockedBadge = defaultBranchRuleBadge({
@@ -47,7 +48,9 @@ export const defaultBranchStatusChecksRequiredBadge = defaultBranchRuleBadge({
 export const secretAlertResolutionBadge = defaultBranchRuleBadge({
   id: "secret-alert-resolution",
   label: "secret alert resolution",
-  ruleType: "require_secret_scanning_alert_resolution"
+  ruleType: "require_secret_scanning_alert_resolution",
+  // Absence cannot distinguish an unset requirement from an unavailable feature.
+  absentRuleResult: "unknown"
 });
 
 function defaultBranchRuleBadge(options: DefaultBranchRuleBadgeOptions): BadgeDefinition {
@@ -80,7 +83,14 @@ function defaultBranchRuleBadge(options: DefaultBranchRuleBadgeOptions): BadgeDe
         }
 
         const rules = await input.github.getBranchRules(input.owner, input.repo, defaultBranch);
-        return evaluateRules(definition, options.ruleType, input, defaultBranch, rules);
+        return evaluateRules(
+          definition,
+          options.ruleType,
+          input,
+          defaultBranch,
+          rules,
+          options.absentRuleResult
+        );
       } catch (error) {
         return makeUnknownResult(definition, resultInput(input), toPublicBadgeError(error));
       }
@@ -95,7 +105,8 @@ function evaluateRules(
   requiredRuleType: string,
   input: BadgeEvaluationInput,
   defaultBranch: string,
-  rules: unknown
+  rules: unknown,
+  absentRuleResult: "disabled" | "unknown" = "disabled"
 ) {
   if (!Array.isArray(rules)) {
     return unexpectedRules(definition, requiredRuleType, input, defaultBranch);
@@ -110,12 +121,18 @@ function evaluateRules(
   const activeRuleTypes = [...new Set(ruleTypes)].sort();
   const matchingRules = rules.filter((rule) => ruleTypeFrom(rule) === requiredRuleType);
   const enabled = matchingRules.length > 0;
+  const result = enabled ? "enabled" : absentRuleResult;
 
-  return makeBadgeResult(definition, resultInput(input), enabled ? "enabled" : "disabled", {
+  return makeBadgeResult(definition, resultInput(input), result, {
     default_branch: defaultBranch,
     required_rule_type: requiredRuleType,
     active_rule_types: activeRuleTypes,
     matching_rules: matchingRules.map(selectedRuleDetails),
+    ...(result === "unknown"
+      ? {
+          reason: "No active rule was returned; feature availability cannot be determined."
+        }
+      : {}),
     limitations: {
       classic_branch_protection_evaluated: false,
       bypass_actors_evaluated: false

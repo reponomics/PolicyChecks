@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { secretAlertResolutionBadge } from "../../../src/badges/default-branch-rules.js";
+import { toShieldsJson } from "../../../src/badges/shields-json.js";
+import { renderBadgeSvg } from "../../../src/badges/svg.js";
 import { GitHubApiError } from "../../../src/github/errors.js";
 import { evaluateWithMock, mockGitHub } from "../../support/mock-github.js";
 
@@ -58,7 +60,7 @@ describe("secret alert resolution badge", () => {
   });
 
   it.each([[], [{ type: "pull_request" }]].map((rules) => ({ rules })))(
-    "does not infer merge protection from scanning settings when active rules are $rules",
+    "reports unknown when the rule is absent, even with scanning enabled: $rules",
     async ({ rules }) => {
       const result = await evaluateWithMock(
         secretAlertResolutionBadge,
@@ -75,8 +77,21 @@ describe("secret alert resolution badge", () => {
         })
       );
 
-      expect(result.result).toBe("disabled");
+      expect(result.result).toBe("unknown");
       expect(result.details.matching_rules).toEqual([]);
+      expect(result.details.reason).toBe(
+        "No active rule was returned; feature availability cannot be determined."
+      );
+      expect(result.error).toBeUndefined();
+      expect(toShieldsJson(secretAlertResolutionBadge, result)).toEqual({
+        schemaVersion: 1,
+        label: "secret alert resolution",
+        message: "unknown",
+        color: "lightgrey"
+      });
+      const svg = renderBadgeSvg(secretAlertResolutionBadge, result);
+      expect(svg).toContain('aria-label="secret alert resolution: unknown"');
+      expect(svg).toContain('fill="#9f9f9f"');
     }
   );
 
