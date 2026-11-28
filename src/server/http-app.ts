@@ -39,6 +39,14 @@ function notFoundHandler(_request: express.Request, response: express.Response):
 }
 
 const errorHandler: ErrorRequestHandler = (error, _request, response, _next) => {
+  if (error?.type === "entity.too.large" && error?.status === 413) {
+    response.status(413).json({
+      ok: false,
+      error: "payload_too_large"
+    });
+    return;
+  }
+
   console.error(error);
   response.status(500).json({
     error: "internal_error",
