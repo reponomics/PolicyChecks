@@ -20,17 +20,18 @@
 
 <!-- prettier-ignore-start -->
 <p align="center">
-  <a href="https://policychecks.reponomics.org/github/reponomics/PolicyChecks/secret-push-protection-enabled/details.json"><img alt="Secret push protection" src="https://policychecks.reponomics.org/github/reponomics/PolicyChecks/secret-push-protection-enabled.svg"></a>
+  <a href="https://policychecks.reponomics.org/github/reponomics/PolicyChecks/secret-scanning-enabled/details.json"><img alt="Secret scanning" src="https://policychecks.reponomics.org/github/reponomics/PolicyChecks/secret-scanning-enabled.svg"></a>
+  <a href="https://policychecks.reponomics.org/github/reponomics/PolicyChecks/secret-alert-resolution/details.json"><img alt="Secret alert resolution" src="https://policychecks.reponomics.org/github/reponomics/PolicyChecks/secret-alert-resolution.svg"></a>
+  <a href="https://policychecks.reponomics.org/github/reponomics/PolicyChecks/secret-push-protection-enabled/details.json"><img alt="Secret push protection" src="https://policychecks.reponomics.org/github/reponomics/PolicyChecks/secret-push-protection-enabled.svg"></a><br>
   <a href="https://policychecks.reponomics.org/github/reponomics/PolicyChecks/web-commit-signoff-required/details.json"><img alt="Web signoff" src="https://policychecks.reponomics.org/github/reponomics/PolicyChecks/web-commit-signoff-required.svg"></a>
   <a href="https://policychecks.reponomics.org/github/reponomics/PolicyChecks/sha-pinning-required/details.json"><img alt="SHA pinning" src="https://policychecks.reponomics.org/github/reponomics/PolicyChecks/sha-pinning-required.svg"></a>
   <a href="https://policychecks.reponomics.org/github/reponomics/PolicyChecks/default-branch-pull-request-required/details.json"><img alt="Pull request required" src="https://policychecks.reponomics.org/github/reponomics/PolicyChecks/default-branch-pull-request-required.svg"></a><br>
   <a href="https://policychecks.reponomics.org/github/reponomics/PolicyChecks/default-branch-force-pushes-blocked/details.json"><img alt="Force pushes blocked" src="https://policychecks.reponomics.org/github/reponomics/PolicyChecks/default-branch-force-pushes-blocked.svg"></a>
   <a href="https://policychecks.reponomics.org/github/reponomics/PolicyChecks/default-branch-status-checks-required/details.json"><img alt="Status checks" src="https://policychecks.reponomics.org/github/reponomics/PolicyChecks/default-branch-status-checks-required.svg"></a>
-  <a href="https://policychecks.reponomics.org/github/reponomics/PolicyChecks/immutable-releases/details.json"><img alt="Immutable releases" src="https://policychecks.reponomics.org/github/reponomics/PolicyChecks/immutable-releases.svg"></a>
-  <a href="https://policychecks.reponomics.org/github/reponomics/PolicyChecks/default-branch-linear-history-required/details.json"><img alt="Linear history" src="https://policychecks.reponomics.org/github/reponomics/PolicyChecks/default-branch-linear-history-required.svg"></a><br>
+  <a href="https://policychecks.reponomics.org/github/reponomics/PolicyChecks/immutable-releases/details.json"><img alt="Immutable releases" src="https://policychecks.reponomics.org/github/reponomics/PolicyChecks/immutable-releases.svg"></a><br>
   <a href="https://policychecks.reponomics.org/github/reponomics/PolicyChecks/community-health/details.json"><img alt="Community health" src="https://policychecks.reponomics.org/github/reponomics/PolicyChecks/community-health.svg"></a>
   <a href="https://policychecks.reponomics.org/github/reponomics/PolicyChecks/default-branch-deletion-blocked/details.json"><img alt="Deletion blocked" src="https://policychecks.reponomics.org/github/reponomics/PolicyChecks/default-branch-deletion-blocked.svg"></a>
-  <a href="https://policychecks.reponomics.org/github/reponomics/PolicyChecks/secret-scanning-enabled/details.json"><img alt="Secret scanning" src="https://policychecks.reponomics.org/github/reponomics/PolicyChecks/secret-scanning-enabled.svg"></a>
+  <a href="https://policychecks.reponomics.org/github/reponomics/PolicyChecks/default-branch-linear-history-required/details.json"><img alt="Linear history" src="https://policychecks.reponomics.org/github/reponomics/PolicyChecks/default-branch-linear-history-required.svg"></a>
   <a href="https://policychecks.reponomics.org/github/reponomics/PolicyChecks/default-branch-signed-commits-required/details.json"><img alt="Signed commits" src="https://policychecks.reponomics.org/github/reponomics/PolicyChecks/default-branch-signed-commits-required.svg"></a>
 </p>
 <!-- prettier-ignore-end -->
@@ -83,6 +84,7 @@ The badge service reports that a setting is `enabled` when the GitHub API respon
 | SHA pinning | Actions must be pinned to a full-length commit SHA | `sha-pinning-required` | `/repos/{owner}/{repo}/actions/permissions` |
 | Immutable releases | Assets and tags cannot be modified once a release is published | `immutable-releases` | `/repos/{owner}/{repo}/immutable-releases` |
 | Secret scanning | Secret scanning is enabled | `secret-scanning-enabled` | `/repos/{owner}/{repo}` |
+| Secret alert resolution | Selected secret scanning alerts must be resolved before PRs merge into the default branch | `secret-alert-resolution` | `/repos/{owner}/{repo}/rules/branches/{branch}` |
 | Secret push protection | Pushes containing supported secrets are blocked | `secret-push-protection-enabled` | `/repos/{owner}/{repo}` |
 | Web signoff | Web-based commits require a sign-off | `web-commit-signoff-required` | `/repos/{owner}/{repo}` |
 | Force pushes blocked | Force pushes to the default branch are blocked | `default-branch-force-pushes-blocked` | `/repos/{owner}/{repo}/rules/branches/{branch}` |
@@ -94,6 +96,14 @@ The badge service reports that a setting is `enabled` when the GitHub API respon
 | Community health | GitHub's community profile score, rendered as `NN/100` | `community-health` | `/repos/{owner}/{repo}/community/profile` |
 
 Rule-based checks are evaluated against the repository's default branch.
+
+### Secret alert resolution
+
+The `secret-alert-resolution` badge reports `enabled` when GitHub returns an active `require_secret_scanning_alert_resolution` rule for the default branch. It reports `disabled` when that rule is absent from the complete active-rules response, and `unknown` when the response is unavailable or inconclusive. The badge describes the configured merge requirement; it does not inspect secret scanning alerts or report whether any secrets remain unresolved.
+
+GitHub lets maintainers select provider, generic, and custom patterns independently. The selected categories are retained in `details.matching_rules[].parameters.secret_types` on the badge's `details.json` endpoint. An enabled badge can therefore represent a subset of these categories. Secret push protection is a separate setting that blocks secrets at push time; secret alert resolution applies before pull requests merge.
+
+GitHub documents this rule as a public preview for customers with GitHub Secret Protection or GitHub Advanced Security; the feature documentation lists GitHub Team and Enterprise organizations. The repository must have the relevant protection product and secret scanning enabled. PolicyChecks reports the active rule returned by GitHub without separately checking those prerequisites or evaluating bypass actors. A disabled badge means the rule was not returned, not that the repository is eligible to enable it. See [GitHub's documentation on blocking merges that contain secrets](https://docs.github.com/en/code-security/how-tos/secure-your-secrets/prevent-future-leaks/block-merges-with-secrets).
 
 ## How it works
 
@@ -177,7 +187,7 @@ $ curl https://policychecks.reponomics.org/github/reponomics/PolicyChecks/sha-pi
 - It holds no write permission, so it can't modify anything in your repository.
 - It doesn't read repository source code.
 - It doesn't call organization APIs (but it can still report whether a policy is enforced by repo settings even if those settings are inherited from organization policies).
-- The service makes only `GET` requests to the GitHub API. [`test/github/api-usage-policy.test.ts`](test/github/api-usage-policy.test.ts) pins the list of endpoints that it queries and CI fails if a write verb, GraphQL query, pagination, search, or organization/user repository listing shows up in the source.
+- The service makes only `GET` requests to the GitHub API. [`test/github/api-usage-policy.test.ts`](test/github/api-usage-policy.test.ts) pins the list of endpoints that it queries and CI fails if a write verb, GraphQL query, generic pagination helper, search, or organization/user repository listing shows up in the source. Branch-rule requests follow numbered pages within the same endpoint so badges can inspect the complete set of applicable rules.
 - Only the fields listed under [Supported checks](#supported-checks) go into a result. Any additional data in the API response is ignored.
 - When a response is inconclusive, the badge says `unknown` instead of working the answer out some other way.
 

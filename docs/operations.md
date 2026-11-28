@@ -26,7 +26,7 @@ Marketplace webhook handling must not call GitHub, mutate repository state, or i
 
 Production GitHub REST usage is restricted by `test/github/api-usage-policy.test.ts`. The allowed request surface is intentionally small and does not include repository enumeration, search, GraphQL, pagination helpers, or mutating repository routes.
 
-Expected cold-cache request cost for one repository is bounded: installation lookup, installation-token creation, repository metadata, immutable releases, and Actions permissions. Warm-cache badge/details requests should make zero GitHub API calls.
+Cold-cache batch evaluation uses installation lookup, installation-token creation, repository metadata, immutable releases, Actions permissions, community profile, and active default-branch rules. The branch-rules client fetches sequential pages of up to 100 rules until a short or empty page completes the collection; a later-page failure produces an unknown result rather than evaluating an incomplete rule set. The collected rules are shared across rule badges within the batch. Warm-cache badge/details requests should make zero GitHub API calls.
 
 ## Rate-Limit Logs
 

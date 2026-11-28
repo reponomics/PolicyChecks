@@ -5,7 +5,8 @@ import {
   defaultBranchLinearHistoryRequiredBadge,
   defaultBranchPullRequestRequiredBadge,
   defaultBranchSignedCommitsRequiredBadge,
-  defaultBranchStatusChecksRequiredBadge
+  defaultBranchStatusChecksRequiredBadge,
+  secretAlertResolutionBadge
 } from "./default-branch-rules.js";
 import { immutableReleasesBadge } from "./immutable-releases.js";
 import {
@@ -23,6 +24,7 @@ const definitions = [
   communityHealthBadge,
   secretScanningEnabledBadge,
   secretPushProtectionEnabledBadge,
+  secretAlertResolutionBadge,
   defaultBranchForcePushesBlockedBadge,
   defaultBranchSignedCommitsRequiredBadge,
   defaultBranchLinearHistoryRequiredBadge,

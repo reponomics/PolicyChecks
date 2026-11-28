@@ -13,11 +13,12 @@ describe("fixture development app", () => {
   it("evaluates badges through deterministic GitHub fixtures", async () => {
     const response = await request(app).get("/github/example/project/info.json").expect(200);
 
-    expect(response.body.badges).toHaveLength(12);
+    expect(response.body.badges).toHaveLength(13);
     expect(response.body.badges).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ badgeId: "immutable-releases", result: "enabled" }),
         expect.objectContaining({ badgeId: "secret-push-protection-enabled", result: "disabled" }),
+        expect.objectContaining({ badgeId: "secret-alert-resolution", result: "enabled" }),
         expect.objectContaining({ badgeId: "community-health", result: "75/100" })
       ])
     );
@@ -32,6 +33,38 @@ describe("fixture development app", () => {
     const svg = response.text ?? response.body.toString("utf8");
     expect(svg).toContain("SHA pinning");
     expect(svg).toContain("enabled");
+  });
+
+  it("serves secret alert resolution in SVG, Shields JSON, and details JSON", async () => {
+    const base = "/github/example/project/secret-alert-resolution";
+    const svgResponse = await request(app).get(`${base}.svg`).expect(200);
+    const svg = svgResponse.text ?? svgResponse.body.toString("utf8");
+    expect(svg).toContain('aria-label="secret alert resolution: enabled"');
+
+    const shields = await request(app).get(`${base}.json`).expect(200);
+    expect(shields.body).toEqual({
+      schemaVersion: 1,
+      label: "secret alert resolution",
+      message: "enabled",
+      color: "brightgreen"
+    });
+
+    const details = await request(app).get(`${base}/details.json`).expect(200);
+    expect(details.body).toMatchObject({
+      badgeId: "secret-alert-resolution",
+      result: "enabled",
+      details: {
+        default_branch: "main",
+        matching_rules: [
+          {
+            type: "require_secret_scanning_alert_resolution",
+            parameters: {
+              secret_types: ["provider_patterns", "generic_patterns", "custom_patterns"]
+            }
+          }
+        ]
+      }
+    });
   });
 
   it("does not expose the authenticated webhook route", async () => {

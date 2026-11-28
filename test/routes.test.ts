@@ -59,7 +59,7 @@ describe("badge routes", () => {
     expect(response.body.owner).toBe("OWNER");
     expect(response.body.repo).toBe("REPO");
     expect(Array.isArray(response.body.badges)).toBe(true);
-    expect(response.body.badges).toHaveLength(12);
+    expect(response.body.badges).toHaveLength(13);
     expect(response.body.badges[0]).toHaveProperty("result", "enabled");
     expect(response.body.badges[0]).not.toHaveProperty("status");
     expect(response.body.badges[0]).not.toHaveProperty("value");
@@ -72,6 +72,7 @@ describe("badge routes", () => {
       "default-branch-signed-commits-required",
       "default-branch-status-checks-required",
       "immutable-releases",
+      "secret-alert-resolution",
       "secret-push-protection-enabled",
       "secret-scanning-enabled",
       "sha-pinning-required",
@@ -172,7 +173,7 @@ describe("badge routes", () => {
 
     const response = await request(app).get("/github/OWNER/REPO/info.json").expect(200);
 
-    expect(response.body.badges).toHaveLength(12);
+    expect(response.body.badges).toHaveLength(13);
     expect(calls).toEqual([
       "immutable-releases",
       "sha-pinning-required",
@@ -180,6 +181,7 @@ describe("badge routes", () => {
       "community-health",
       "secret-scanning-enabled",
       "secret-push-protection-enabled",
+      "secret-alert-resolution",
       "default-branch-force-pushes-blocked",
       "default-branch-signed-commits-required",
       "default-branch-linear-history-required",

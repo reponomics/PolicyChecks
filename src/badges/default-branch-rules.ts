@@ -44,6 +44,12 @@ export const defaultBranchStatusChecksRequiredBadge = defaultBranchRuleBadge({
   ruleType: "required_status_checks"
 });
 
+export const secretAlertResolutionBadge = defaultBranchRuleBadge({
+  id: "secret-alert-resolution",
+  label: "secret alert resolution",
+  ruleType: "require_secret_scanning_alert_resolution"
+});
+
 function defaultBranchRuleBadge(options: DefaultBranchRuleBadgeOptions): BadgeDefinition {
   const definition: BadgeDefinition = {
     id: options.id,
