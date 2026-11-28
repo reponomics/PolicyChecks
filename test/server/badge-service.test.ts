@@ -54,6 +54,52 @@ function makeService(
 }
 
 describe("BadgeService.evaluate", () => {
+  it.each(["resolution", "evaluation"] as const)(
+    "retries after a rejected %s without caching or retaining the failed in-flight request",
+    async (stage) => {
+      const failure = new Error("temporary failure");
+      const cache = new InMemoryBadgeCache();
+      const resolution: InstallationResolution = {
+        status: "ok",
+        github: stubGitHub,
+        repository: {
+          owner: "owner",
+          repo: "repo",
+          repositoryId: 1,
+          installationId: 2,
+          defaultBranch: "main",
+          createdAt: "",
+          updatedAt: ""
+        }
+      };
+      const resolve = vi.fn(async () => resolution);
+      const evaluate = vi.fn(async () => passResult("owner", "repo"));
+      if (stage === "resolution") {
+        resolve.mockRejectedValueOnce(failure);
+      } else {
+        evaluate.mockRejectedValueOnce(failure);
+      }
+      const retryDefinition = { ...definition, evaluate };
+      const service = makeService({ resolve }, cache);
+
+      const first = service.evaluate(retryDefinition, "owner", "repo");
+      const concurrent = service.evaluate(retryDefinition, "owner", "repo");
+      expect(await Promise.allSettled([first, concurrent])).toEqual([
+        { status: "rejected", reason: failure },
+        { status: "rejected", reason: failure }
+      ]);
+      expect(resolve).toHaveBeenCalledOnce();
+      expect(evaluate).toHaveBeenCalledTimes(stage === "resolution" ? 0 : 1);
+      expect(cache.get("owner", "repo", definition.id)).toBeUndefined();
+
+      const recovered = await service.evaluate(retryDefinition, "owner", "repo");
+      expect(recovered.result).toBe("enabled");
+      expect(resolve).toHaveBeenCalledTimes(2);
+      expect(evaluate).toHaveBeenCalledTimes(stage === "resolution" ? 1 : 2);
+      expect(cache.get("owner", "repo", definition.id)).toBe(recovered);
+    }
+  );
+
   it("returns a cached result without resolving the installation", async () => {
     vi.clearAllMocks();
     const cache = new InMemoryBadgeCache();

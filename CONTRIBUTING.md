@@ -88,4 +88,6 @@ The full local check used by CI is:
 npm run check
 ```
 
+Run `npm run coverage` to measure both the shared application code in `src/` and the deployed entry point in `cloudflare/`. The HTML report is written to `coverage/index.html`, alongside `coverage/lcov.info`. Type declarations and the Node server bootstrap (`src/app.ts`) are excluded; the Worker routing, configuration, and webhook logic remain in scope. Worker tests run under Node with mocked GitHub responses, so they do not replace validation in the Cloudflare runtime.
+
 `.env.example` contains blank credential placeholders and non-secret local defaults. It does not contain usable credentials.
