@@ -197,7 +197,7 @@ See [PRIVACY.md](PRIVACY.md) for additional details about how the service handle
 
 PolicyChecks fills a modest gap in the OSS tooling ecosystem.
 
-While trusted services, such as [OSSF Scorecard](https://scorecard.dev/), provide reliable ways to "assess open source projects for security risks through a series of auomated checks", they do not provide single-endpoint badges that represent _specific_ best practices or administrative policies. Meanwhile, other invaluable services like [Shields.io](https://github.com/badges/shields) offer a wide range of badges that report on the health and security posture of a GitHub repository, but they are limited to providing GitHub data that is publicly accessible.
+While trusted services, such as [Scorecard](https://scorecard.dev/) from the Open Source Security Foundation (OpenSSF), provide reliable ways to "assess open source projects for security risks through a series of automated checks", they do not provide single-endpoint badges that represent _specific_ best practices or administrative policies. Meanwhile, other invaluable services like [Shields.io](https://github.com/badges/shields) offer a wide range of badges that report on the health and security posture of a GitHub repository, but they are limited to providing GitHub data that is publicly accessible.
 
 PolicyChecks expands the scope of available badges that relay data provided by GitHub's API. By installing the PolicyChecks app, the badge service is able to access data that public endpoints do not expose.
 
