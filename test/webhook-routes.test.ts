@@ -26,6 +26,27 @@ function buildApp() {
 }
 
 describe("webhook routes", () => {
+  it.each([undefined, "", "   ", 42, null])(
+    "ignores invalid marketplace actions: %j",
+    async (action) => {
+      const body = JSON.stringify({ action });
+      const response = await request(buildApp())
+        .post("/github/webhook")
+        .set("Content-Type", "application/json")
+        .set("X-GitHub-Event", "marketplace_purchase")
+        .set("X-Hub-Signature-256", signatureFor(body))
+        .send(body)
+        .expect(202);
+
+      expect(response.body).toEqual({
+        ok: true,
+        event: "marketplace_purchase",
+        delivery: "unknown",
+        ignored: true
+      });
+    }
+  );
+
   it("rejects webhook requests without a valid signature", async () => {
     const body = JSON.stringify({ action: "purchased" });
 

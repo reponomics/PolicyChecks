@@ -45,8 +45,10 @@ const responses: Record<string, unknown> = {
 };
 let worker: typeof workerModule;
 let fetchMock: ReturnType<typeof vi.fn<typeof fetch>>;
+let expectedApiBaseUrl: string;
 
 beforeEach(async () => {
+  expectedApiBaseUrl = env.GITHUB_API_BASE_URL;
   // The deployed worker intentionally retains its runtime between requests;
   // each test starts with a fresh isolate, while requests within a test share it.
   vi.resetModules();
@@ -57,7 +59,7 @@ beforeEach(async () => {
   vi.spyOn(console, "error").mockImplementation(() => undefined);
   fetchMock = vi.fn<typeof fetch>(async (input, init) => {
     const url = new URL(String(input));
-    expect(url.origin).toBe(env.GITHUB_API_BASE_URL);
+    expect(url.origin).toBe(expectedApiBaseUrl);
     const headers = new Headers(init?.headers);
     expect(headers.get("x-github-api-version")).toBe(env.GITHUB_API_VERSION);
     if (url.pathname === "/app/installations/42/access_tokens") {
@@ -100,6 +102,23 @@ function expectBadgeHeaders(response: Response, contentType: string) {
 }
 
 describe("Cloudflare Worker badge integration", () => {
+  it("uses the default GitHub endpoint and API version when overrides are omitted", async () => {
+    expectedApiBaseUrl = "https://api.github.com";
+    const { GITHUB_API_BASE_URL, GITHUB_API_VERSION, ...defaultEnv } = env;
+    const response = await worker.fetch(
+      badgeRequest("web-commit-signoff-required.json"),
+      defaultEnv
+    );
+
+    expectBadgeHeaders(response, "application/json; charset=utf-8");
+    await expect(response.json()).resolves.toMatchObject({ message: "enabled" });
+    expect(fetchMock).toHaveBeenCalled();
+    for (const [input, init] of fetchMock.mock.calls) {
+      expect(new URL(String(input)).origin).toBe("https://api.github.com");
+      expect(new Headers(init?.headers).get("x-github-api-version")).toBe("2026-03-10");
+    }
+  });
+
   it("renders SVG, Shields, and details responses from the same cached evaluation", async () => {
     const svg = await worker.fetch(badgeRequest("web-commit-signoff-required.svg"), env);
     expectBadgeHeaders(svg, "image/svg+xml; charset=utf-8");

@@ -41,6 +41,36 @@ function deferred<T>() {
 }
 
 describe("GitHubRateLimiter", () => {
+  it.each(["not-a-number", "1.5", "9007199254740992", {}, null])(
+    "ignores invalid rate-limit header values without blocking subsequent requests: %j",
+    async (value) => {
+      const { policy, sleeps, logs } = makePolicy();
+      const limiter = new GitHubRateLimiter(policy);
+      await limiter.run("installation:1", async () => ({
+        status: 200,
+        headers: {
+          "x-ratelimit-remaining": value,
+          "x-ratelimit-reset": value
+        }
+      }));
+
+      const operation = vi.fn(async () => ({ status: 200, headers: {} }));
+      await expect(limiter.run("installation:1", operation)).resolves.toMatchObject({
+        status: 200
+      });
+      expect(operation).toHaveBeenCalledOnce();
+      expect(sleeps).toEqual([250]);
+      expect(logs).toContainEqual({
+        event: "github_api_response",
+        bucket: "installation:1",
+        status: 200
+      });
+      expect(logs).not.toContainEqual(
+        expect.objectContaining({ event: "github_api_circuit_opened" })
+      );
+    }
+  );
+
   it("resumes requests exactly when the retry-after circuit expires", async () => {
     const { policy, advance } = makePolicy();
     const limiter = new GitHubRateLimiter(policy);
