@@ -11,7 +11,7 @@ export const coverageMinimumBadge: BadgeDefinition = {
     provider: "github",
     api: "REST",
     endpoint: "GET /repos/{owner}/{repo}/rules/branches/{branch}",
-    fields: ["type", "parameters.minimum_coverage", "parameters.max_coverage_drop"]
+    fields: ["type", "parameters.minimum_coverage"]
   },
   async evaluate(input: BadgeEvaluationInput) {
     try {
@@ -90,8 +90,7 @@ function selectedRuleDetails(rule: Record<string, unknown>) {
     type: rule.type,
     parameters: isRecord(parameters)
       ? {
-          minimum_coverage: parameters.minimum_coverage ?? null,
-          max_coverage_drop: parameters.max_coverage_drop ?? null
+          minimum_coverage: parameters.minimum_coverage ?? null
         }
       : null
   };

@@ -103,10 +103,11 @@ describe("fixture development app", () => {
         matching_rules: [
           {
             type: "code_coverage",
-            parameters: { minimum_coverage: 95, max_coverage_drop: 1 }
+            parameters: { minimum_coverage: 95 }
           }
         ]
       }
     });
+    expect(JSON.stringify(details.body)).not.toContain("max_coverage_drop");
   });
 });

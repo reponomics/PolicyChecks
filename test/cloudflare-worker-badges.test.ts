@@ -200,9 +200,7 @@ describe("Cloudflare Worker badge integration", () => {
     ).toMatchObject({
       default_branch: "main",
       minimum_coverage: 95,
-      matching_rules: [
-        { type: "code_coverage", parameters: { minimum_coverage: 95, max_coverage_drop: 1 } }
-      ]
+      matching_rules: [{ type: "code_coverage", parameters: { minimum_coverage: 95 } }]
     });
     const paths = fetchMock.mock.calls.map(([input]) => new URL(String(input)).pathname);
     expect(paths.filter((path) => path === "/repos/OWNER/REPO")).toHaveLength(2);

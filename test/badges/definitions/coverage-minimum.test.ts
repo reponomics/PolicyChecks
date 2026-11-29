@@ -44,7 +44,7 @@ describe("coverage minimum badge", () => {
     }
   );
 
-  it("uses the repository's default branch and exposes only selected rule parameters", async () => {
+  it("uses the repository's default branch and exposes only the minimum coverage parameter", async () => {
     const getBranchRules = vi.fn(async () => [
       {
         ...coverageRule(95, 2),
@@ -67,18 +67,21 @@ describe("coverage minimum badge", () => {
       result: "95%",
       source: {
         endpoint: "GET /repos/{owner}/{repo}/rules/branches/{branch}",
-        fields: ["type", "parameters.minimum_coverage", "parameters.max_coverage_drop"]
+        fields: ["type", "parameters.minimum_coverage"]
       },
       details: {
         default_branch: "release/stable",
         required_rule_type: "code_coverage",
         active_rule_types: ["code_coverage", "pull_request"],
         minimum_coverage: 95,
-        matching_rules: [coverageRule(95, 2)],
+        matching_rules: [{ type: "code_coverage", parameters: { minimum_coverage: 95 } }],
         limitations: { bypass_actors_evaluated: false }
       }
     });
-    expect(result.details.matching_rules).toEqual([coverageRule(95, 2)]);
+    expect(result.details.matching_rules).toEqual([
+      { type: "code_coverage", parameters: { minimum_coverage: 95 } }
+    ]);
+    expect(JSON.stringify(result)).not.toContain("max_coverage_drop");
   });
 
   it.each(
@@ -93,7 +96,12 @@ describe("coverage minimum badge", () => {
 
     expect(result.result).toBe("95%");
     expect(result.details.minimum_coverage).toBe(95);
-    expect(result.details.matching_rules).toEqual(rules);
+    expect(result.details.matching_rules).toEqual(
+      minimums.map((minimum) => ({
+        type: "code_coverage",
+        parameters: { minimum_coverage: minimum }
+      }))
+    );
   });
 
   it.each(
@@ -117,7 +125,10 @@ describe("coverage minimum badge", () => {
     const result = await evaluateRules([coverageRule(80, 0), coverageRule(95, 10)]);
 
     expect(result.result).toBe("95%");
-    expect(result.details.matching_rules).toEqual([coverageRule(80, 0), coverageRule(95, 10)]);
+    expect(result.details.matching_rules).toEqual([
+      { type: "code_coverage", parameters: { minimum_coverage: 80 } },
+      { type: "code_coverage", parameters: { minimum_coverage: 95 } }
+    ]);
   });
 
   it("accepts a minimum when the independent maximum-drop setting is absent", async () => {
@@ -126,7 +137,9 @@ describe("coverage minimum badge", () => {
     ]);
 
     expect(result.result).toBe("95%");
-    expect(result.details.matching_rules).toEqual([coverageRule(95, null)]);
+    expect(result.details.matching_rules).toEqual([
+      { type: "code_coverage", parameters: { minimum_coverage: 95 } }
+    ]);
     expect(result.error).toBeUndefined();
   });
 
@@ -238,7 +251,10 @@ describe("coverage minimum badge", () => {
     const result = await evaluateWithMock(coverageMinimumBadge, github);
 
     expect(result.result).toBe("95%");
-    expect(result.details.matching_rules).toEqual([coverageRule(80), coverageRule(95)]);
+    expect(result.details.matching_rules).toEqual([
+      { type: "code_coverage", parameters: { minimum_coverage: 80 } },
+      { type: "code_coverage", parameters: { minimum_coverage: 95 } }
+    ]);
     expect(request).toHaveBeenLastCalledWith("GET /repos/{owner}/{repo}/rules/branches/{branch}", {
       owner: "OWNER",
       repo: "REPO",
