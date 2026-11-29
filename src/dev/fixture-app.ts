@@ -29,6 +29,7 @@ const fixtureGitHub: GitHubClient = {
   },
   async getBranchRules() {
     return [
+      { type: "code_coverage", parameters: { minimum_coverage: 95, max_coverage_drop: 1 } },
       { type: "deletion" },
       { type: "non_fast_forward" },
       { type: "pull_request", parameters: { required_approving_review_count: 1 } },
