@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0-beta.1](https://github.com/reponomics/PolicyChecks/compare/v0.7.0...v0.8.0-beta.1) (2026-12-04)
+
+
+### Continuous Integration
+
+* publish attested source archives with releases ([#127](https://github.com/reponomics/PolicyChecks/issues/127)) ([decce1c](https://github.com/reponomics/PolicyChecks/commit/decce1cbba4d4f308dde80b00b2c37a540fac283))
+
 ## [0.7.0](https://github.com/reponomics/PolicyChecks/compare/v0.6.1...v0.7.0) (2026-10-23)
 
 
