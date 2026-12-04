@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.9.0-beta.1](https://github.com/reponomics/PolicyChecks/compare/v0.8.0-beta.1...v0.9.0-beta.1) (2026-12-04)
+
+
+### Features
+
+* add secret_alert_resolution badge ([#129](https://github.com/reponomics/PolicyChecks/issues/129)) ([01b7ac7](https://github.com/reponomics/PolicyChecks/commit/01b7ac79a883ebe57f11d03dea64be0cf9f277c6))
+* coverage minimum badge ([#131](https://github.com/reponomics/PolicyChecks/issues/131)) ([dddbd52](https://github.com/reponomics/PolicyChecks/commit/dddbd52f33c7ab5d88410432eaa9de2023856e44))
+
 ## [0.8.0-beta.1](https://github.com/reponomics/PolicyChecks/compare/v0.7.0...v0.8.0-beta.1) (2026-12-04)
 
 
