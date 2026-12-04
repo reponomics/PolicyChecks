@@ -1,6 +1,6 @@
 {
   "name": "policychecks",
-  "version": "0.7.0",
+  "version": "0.8.0-beta.1",
   "description": "A badge service for reporting selected GitHub repository administration settings from GitHub API responses",
   "private": true,
   "type": "module",
@@ -42,7 +42,7 @@
   "license": "MIT",
   "dependencies": {
     "@octokit/auth-app": "^8.3.1",
-    "@octokit/request": "^10.0.16",
+    "@octokit/request": "^10.0.19",
     "dotenv": "^18.0.10",
     "express": "^5.3.0"
   },
@@ -52,17 +52,17 @@
     "@types/supertest": "^7.2.1",
     "@vitest/coverage-v8": "^5.1.2",
     "husky": "^9.1.7",
-    "prettier": "^3.10.1",
+    "prettier": "^3.10.2",
     "supertest": "^7.3.2",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
-    "vitest": "^5.0.5",
-    "wrangler": "^4.169.0"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.171.0"
   },
   "allowScripts": {
     "fsevents@2.3.3": true,
     "esbuild@0.28.1": true,
     "esbuild@0.28.2": true,
-    "workerd@1.20261019.1": true
+    "workerd@1.20261201.1": true
   }
 }
