@@ -9,6 +9,21 @@ const env = {
 };
 
 describe("Cloudflare Worker routes", () => {
+  it.each([
+    "/github/OWNER/REPO/badge.txt",
+    "/github/OWNER/REPO/badge/proof.json",
+    "/github/OWNER/REPO/badge/details.json/extra"
+  ])("returns 404 for an unsupported route structure: %s", async (path) => {
+    const response = await worker.fetch(
+      new Request(`https://policychecks.example.test${path}`),
+      env
+    );
+
+    expect(response.status).toBe(404);
+    await expect(response.json()).resolves.toEqual({ error: "not_found" });
+    expect(response.headers.get("x-content-type-options")).toBe("nosniff");
+  });
+
   it("returns health status for GET /healthz", async () => {
     const response = await worker.fetch(
       new Request("https://policychecks.example.test/healthz"),

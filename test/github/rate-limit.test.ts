@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { GitHubApiError } from "../../src/github/errors.js";
 import { GitHubRateLimiter, type GitHubRateLimitPolicy } from "../../src/github/rate-limit.js";
@@ -41,6 +41,78 @@ function deferred<T>() {
 }
 
 describe("GitHubRateLimiter", () => {
+  it.each(["not-a-number", "1.5", "9007199254740992", {}, null])(
+    "ignores invalid rate-limit header values without blocking subsequent requests: %j",
+    async (value) => {
+      const { policy, sleeps, logs } = makePolicy();
+      const limiter = new GitHubRateLimiter(policy);
+      await limiter.run("installation:1", async () => ({
+        status: 200,
+        headers: {
+          "x-ratelimit-remaining": value,
+          "x-ratelimit-reset": value
+        }
+      }));
+
+      const operation = vi.fn(async () => ({ status: 200, headers: {} }));
+      await expect(limiter.run("installation:1", operation)).resolves.toMatchObject({
+        status: 200
+      });
+      expect(operation).toHaveBeenCalledOnce();
+      expect(sleeps).toEqual([250]);
+      expect(logs).toContainEqual({
+        event: "github_api_response",
+        bucket: "installation:1",
+        status: 200
+      });
+      expect(logs).not.toContainEqual(
+        expect.objectContaining({ event: "github_api_circuit_opened" })
+      );
+    }
+  );
+
+  it("resumes requests exactly when the retry-after circuit expires", async () => {
+    const { policy, advance } = makePolicy();
+    const limiter = new GitHubRateLimiter(policy);
+    limiter.observeError("installation:1", {
+      status: 429,
+      response: { headers: { "retry-after": "30" } }
+    });
+    const operation = vi.fn(async () => ({ status: 200, headers: {} }));
+
+    advance(29_999);
+    await expect(limiter.run("installation:1", operation)).rejects.toMatchObject({
+      kind: "rate_limited"
+    });
+    expect(operation).not.toHaveBeenCalled();
+
+    advance(1);
+    await expect(limiter.run("installation:1", operation)).resolves.toMatchObject({ status: 200 });
+    expect(operation).toHaveBeenCalledOnce();
+  });
+
+  it("continues queued requests with minimum spacing after an ordinary API failure", async () => {
+    const { policy, sleeps } = makePolicy();
+    const limiter = new GitHubRateLimiter(policy);
+    const failure = new Error("upstream unavailable");
+    const events: string[] = [];
+    const first = limiter.run("installation:1", async () => {
+      events.push("failed");
+      throw failure;
+    });
+    const second = limiter.run("installation:1", async () => {
+      events.push("recovered");
+      return { status: 200, headers: {} };
+    });
+
+    expect(await Promise.allSettled([first, second])).toEqual([
+      { status: "rejected", reason: failure },
+      { status: "fulfilled", value: { status: 200, headers: {} } }
+    ]);
+    expect(events).toEqual(["failed", "recovered"]);
+    expect(sleeps).toEqual([250]);
+  });
+
   it("serializes operations within the same bucket", async () => {
     const { policy } = makePolicy();
     const limiter = new GitHubRateLimiter(policy);

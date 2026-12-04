@@ -1,11 +1,11 @@
 import { createHmac } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
-import express from "express";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 
 import { createWebhookRouter } from "../src/routes/webhook-routes.js";
+import { createHttpApp } from "../src/server/http-app.js";
 
 const webhookSecret = "test-webhook-secret";
 
@@ -15,12 +15,38 @@ function signatureFor(body: string): string {
 }
 
 function buildApp() {
-  const app = express();
-  app.use(createWebhookRouter({ webhookSecret }));
-  return app;
+  return createHttpApp(
+    {
+      evaluate: async () => {
+        throw new Error("Webhook handling must not evaluate badges.");
+      }
+    },
+    createWebhookRouter({ webhookSecret })
+  );
 }
 
 describe("webhook routes", () => {
+  it.each([undefined, "", "   ", 42, null])(
+    "ignores invalid marketplace actions: %j",
+    async (action) => {
+      const body = JSON.stringify({ action });
+      const response = await request(buildApp())
+        .post("/github/webhook")
+        .set("Content-Type", "application/json")
+        .set("X-GitHub-Event", "marketplace_purchase")
+        .set("X-Hub-Signature-256", signatureFor(body))
+        .send(body)
+        .expect(202);
+
+      expect(response.body).toEqual({
+        ok: true,
+        event: "marketplace_purchase",
+        delivery: "unknown",
+        ignored: true
+      });
+    }
+  );
+
   it("rejects webhook requests without a valid signature", async () => {
     const body = JSON.stringify({ action: "purchased" });
 
@@ -203,6 +229,48 @@ describe("webhook routes", () => {
       action: "created",
       ignored: true
     });
+  });
+
+  it("rejects oversized payloads with 413 through the production app", async () => {
+    const body = JSON.stringify({ value: "x".repeat(256 * 1024) });
+    const response = await request(buildApp())
+      .post("/github/webhook")
+      .set("Content-Type", "application/json")
+      .set("X-GitHub-Event", "ping")
+      .set("X-Hub-Signature-256", signatureFor(body))
+      .send(body)
+      .expect(413);
+
+    expect(response.body).toEqual({ ok: false, error: "payload_too_large" });
+    expect(response.headers["x-content-type-options"]).toBe("nosniff");
+  });
+
+  it("accepts a signed payload exactly at the size limit", async () => {
+    const body = JSON.stringify({ value: "x".repeat(256 * 1024 - 12) });
+    expect(Buffer.byteLength(body)).toBe(256 * 1024);
+
+    const response = await request(buildApp())
+      .post("/github/webhook")
+      .set("Content-Type", "application/json")
+      .set("X-GitHub-Event", "ping")
+      .set("X-Hub-Signature-256", signatureFor(body))
+      .send(body)
+      .expect(200);
+
+    expect(response.body).toEqual({ ok: true, event: "ping", delivery: "unknown" });
+  });
+
+  it("rejects bodies that were not parsed as JSON payloads", async () => {
+    const body = "{}";
+    const response = await request(buildApp())
+      .post("/github/webhook")
+      .set("Content-Type", "text/plain")
+      .set("X-GitHub-Event", "ping")
+      .set("X-Hub-Signature-256", signatureFor(body))
+      .send(body)
+      .expect(400);
+
+    expect(response.body).toEqual({ ok: false, error: "invalid_payload" });
   });
 
   it("keeps webhook handling independent from GitHub API client machinery", async () => {

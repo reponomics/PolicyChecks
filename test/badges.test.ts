@@ -12,6 +12,17 @@ import { shaPinningRequiredBadge } from "../src/badges/sha-pinning-required.js";
 import type { BadgeResult } from "../src/badges/types.js";
 
 describe("badge renderers", () => {
+  it("renders non-ASCII labels and messages with finite dimensions", () => {
+    const svg = renderBadgeSvg({ ...shaPinningRequiredBadge, label: "カバレッジ" }, result("≥95%"));
+
+    expect(svg).toContain("カバレッジ: ≥95%");
+    expect(svgWidth(svg)).toBeGreaterThan(0);
+    const textLengths = [...svg.matchAll(/textLength="([^"]+)"/g)].map((match) => Number(match[1]));
+    expect(textLengths).toHaveLength(4);
+    expect(textLengths.every((width) => Number.isFinite(width) && width > 0)).toBe(true);
+    expect(svgWidth(svg)).toBeGreaterThan(textLengths[0]! + textLengths[2]!);
+  });
+
   it("renders Shields-compatible JSON", () => {
     expect(toShieldsJson(shaPinningRequiredBadge, result("enabled"))).toEqual({
       schemaVersion: 1,

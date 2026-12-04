@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { BadgeDefinition, BadgeResult } from "../src/badges/types.js";
 import type { BadgeEvaluator } from "../src/server/badge-service.js";
 import { createHttpApp } from "../src/server/http-app.js";
+import { mockGitHub } from "./support/mock-github.js";
 
 describe("badge routes", () => {
   it("returns health status", async () => {
@@ -129,6 +130,29 @@ describe("badge routes", () => {
     const svg = response.text ?? response.body.toString("utf8");
     expect(svg).toContain("immutable releases");
     expect(svg).toContain("unknown");
+  });
+
+  it("returns a public error in details when GitHub cannot verify the badge", async () => {
+    const github = mockGitHub({
+      getImmutableReleases: async () => {
+        throw { status: 403, message: "private upstream diagnostic" };
+      }
+    });
+    const app = createHttpApp({
+      evaluate: (definition, owner, repo) =>
+        definition.evaluate({ owner, repo, github, repositoryAccess: "verified" })
+    });
+
+    const response = await request(app)
+      .get("/github/OWNER/REPO/immutable-releases/details.json")
+      .expect(200);
+
+    expect(response.body).toMatchObject({
+      badgeId: "immutable-releases",
+      result: "unknown",
+      error: { kind: "forbidden", message: "GitHub authorization failed." }
+    });
+    expect(response.text).not.toContain("private upstream diagnostic");
   });
 
   it("returns 404 for unsupported badges", async () => {
