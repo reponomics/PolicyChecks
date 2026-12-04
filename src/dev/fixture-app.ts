@@ -35,6 +35,12 @@ const fixtureGitHub: GitHubClient = {
       { type: "required_linear_history" },
       { type: "required_signatures" },
       {
+        type: "require_secret_scanning_alert_resolution",
+        parameters: {
+          secret_types: ["provider_patterns", "generic_patterns", "custom_patterns"]
+        }
+      },
+      {
         type: "required_status_checks",
         parameters: { required_status_checks: [{ context: "test" }] }
       }

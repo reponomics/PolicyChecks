@@ -62,11 +62,26 @@ export class GitHubRestClient implements GitHubClient {
   }
 
   async getBranchRules(owner: string, repo: string, branch: string): Promise<unknown> {
-    return this.getJson("GET /repos/{owner}/{repo}/rules/branches/{branch}", {
-      owner,
-      repo,
-      branch
-    });
+    const perPage = 100;
+    const rules: unknown[] = [];
+
+    for (let page = 1; ; page += 1) {
+      const pageRules = await this.getJson<unknown>(
+        "GET /repos/{owner}/{repo}/rules/branches/{branch}",
+        { owner, repo, branch, per_page: perPage, page }
+      );
+
+      // Preserve malformed responses so badge evaluation reports unknown rather
+      // than treating a partial collection as the complete set of active rules.
+      if (!Array.isArray(pageRules)) {
+        return pageRules;
+      }
+
+      rules.push(...pageRules);
+      if (pageRules.length < perPage) {
+        return rules;
+      }
+    }
   }
 
   async getCommunityProfile(owner: string, repo: string): Promise<GitHubCommunityProfile> {
