@@ -41,7 +41,10 @@ const responses: Record<string, unknown> = {
   "/repos/OWNER/REPO/immutable-releases": { enabled: true },
   "/repos/OWNER/REPO/actions/permissions": { sha_pinning_required: true },
   "/repos/OWNER/REPO/community/profile": { health_percentage: 87 },
-  "/repos/OWNER/REPO/rules/branches/main": ruleTypes.map((type) => ({ type }))
+  "/repos/OWNER/REPO/rules/branches/main": [
+    ...ruleTypes.map((type) => ({ type })),
+    { type: "code_coverage", parameters: { minimum_coverage: 95, max_coverage_drop: 1 } }
+  ]
 };
 let worker: typeof workerModule;
 let fetchMock: ReturnType<typeof vi.fn<typeof fetch>>;
@@ -170,12 +173,13 @@ describe("Cloudflare Worker badge integration", () => {
       badges: Array<{ badgeId: string; result: string; details: Record<string, unknown> }>;
     };
     expect(body).toMatchObject({ owner: "OWNER", repo: "REPO" });
-    expect(body.badges).toHaveLength(13);
+    expect(body.badges).toHaveLength(14);
     expect(body.badges.map((badge) => [badge.badgeId, badge.result])).toEqual([
       ["immutable-releases", "enabled"],
       ["sha-pinning-required", "enabled"],
       ["web-commit-signoff-required", "enabled"],
       ["community-health", "87/100"],
+      ["coverage-minimum", "95%"],
       ["secret-scanning-enabled", "enabled"],
       ["secret-push-protection-enabled", "enabled"],
       ["secret-alert-resolution", "enabled"],
@@ -190,6 +194,13 @@ describe("Cloudflare Worker badge integration", () => {
       body.badges.find((badge) => badge.badgeId === "community-health")?.details
     ).toMatchObject({
       health_percentage: 87
+    });
+    expect(
+      body.badges.find((badge) => badge.badgeId === "coverage-minimum")?.details
+    ).toMatchObject({
+      default_branch: "main",
+      minimum_coverage: 95,
+      matching_rules: [{ type: "code_coverage", parameters: { minimum_coverage: 95 } }]
     });
     const paths = fetchMock.mock.calls.map(([input]) => new URL(String(input)).pathname);
     expect(paths.filter((path) => path === "/repos/OWNER/REPO")).toHaveLength(2);

@@ -28,6 +28,8 @@ Production GitHub REST usage is restricted by `test/github/api-usage-policy.test
 
 Cold-cache batch evaluation uses installation lookup, installation-token creation, repository metadata, immutable releases, Actions permissions, community profile, and active default-branch rules. The branch-rules client fetches sequential pages of up to 100 rules until a short or empty page completes the collection; a later-page failure produces an unknown result rather than evaluating an incomplete rule set. The collected rules are shared across rule badges within the batch. Warm-cache badge/details requests should make zero GitHub API calls.
 
+The `coverage-minimum` badge reuses the collected default-branch rules and requires no additional endpoint or permission. It reports a configured threshold, so it follows the same cache policy as other repository settings. It does not fetch coverage reports or contact coverage providers. When investigating `unknown`, distinguish an absent `code_coverage` rule (explained by `details.reason`) from a malformed minimum or failed request (reported in `error`); absence alone does not establish feature availability or a disabled threshold.
+
 ## Rate-Limit Logs
 
 The rate limiter emits structured JSON logs through `console.log` for GitHub API activity:

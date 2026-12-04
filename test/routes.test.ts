@@ -60,12 +60,13 @@ describe("badge routes", () => {
     expect(response.body.owner).toBe("OWNER");
     expect(response.body.repo).toBe("REPO");
     expect(Array.isArray(response.body.badges)).toBe(true);
-    expect(response.body.badges).toHaveLength(13);
+    expect(response.body.badges).toHaveLength(14);
     expect(response.body.badges[0]).toHaveProperty("result", "enabled");
     expect(response.body.badges[0]).not.toHaveProperty("status");
     expect(response.body.badges[0]).not.toHaveProperty("value");
     expect(response.body.badges.map((badge: { badgeId: string }) => badge.badgeId).sort()).toEqual([
       "community-health",
+      "coverage-minimum",
       "default-branch-deletion-blocked",
       "default-branch-force-pushes-blocked",
       "default-branch-linear-history-required",
@@ -197,12 +198,13 @@ describe("badge routes", () => {
 
     const response = await request(app).get("/github/OWNER/REPO/info.json").expect(200);
 
-    expect(response.body.badges).toHaveLength(13);
+    expect(response.body.badges).toHaveLength(14);
     expect(calls).toEqual([
       "immutable-releases",
       "sha-pinning-required",
       "web-commit-signoff-required",
       "community-health",
+      "coverage-minimum",
       "secret-scanning-enabled",
       "secret-push-protection-enabled",
       "secret-alert-resolution",

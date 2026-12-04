@@ -7,6 +7,7 @@ const productionSources = [
   "src/github/client.ts",
   "src/github/installations.ts",
   "src/badges/community-health.ts",
+  "src/badges/coverage-minimum.ts",
   "src/badges/default-branch-rules.ts",
   "src/badges/immutable-releases.ts",
   "src/badges/secret-protection.ts",

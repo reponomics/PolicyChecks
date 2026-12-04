@@ -1,4 +1,5 @@
 import { communityHealthBadge } from "./community-health.js";
+import { coverageMinimumBadge } from "./coverage-minimum.js";
 import {
   defaultBranchDeletionBlockedBadge,
   defaultBranchForcePushesBlockedBadge,
@@ -22,6 +23,7 @@ const definitions = [
   shaPinningRequiredBadge,
   webCommitSignoffRequiredBadge,
   communityHealthBadge,
+  coverageMinimumBadge,
   secretScanningEnabledBadge,
   secretPushProtectionEnabledBadge,
   secretAlertResolutionBadge,

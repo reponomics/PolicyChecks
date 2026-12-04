@@ -30,6 +30,7 @@
   <a href="https://policychecks.reponomics.org/github/reponomics/PolicyChecks/default-branch-status-checks-required/details.json"><img alt="Status checks" src="https://policychecks.reponomics.org/github/reponomics/PolicyChecks/default-branch-status-checks-required.svg"></a>
   <a href="https://policychecks.reponomics.org/github/reponomics/PolicyChecks/immutable-releases/details.json"><img alt="Immutable releases" src="https://policychecks.reponomics.org/github/reponomics/PolicyChecks/immutable-releases.svg"></a><br>
   <a href="https://policychecks.reponomics.org/github/reponomics/PolicyChecks/community-health/details.json"><img alt="Community health" src="https://policychecks.reponomics.org/github/reponomics/PolicyChecks/community-health.svg"></a>
+  <a href="https://policychecks.reponomics.org/github/reponomics/PolicyChecks/coverage-minimum/details.json"><img alt="Coverage minimum" src="https://policychecks.reponomics.org/github/reponomics/PolicyChecks/coverage-minimum.svg"></a><br>
   <a href="https://policychecks.reponomics.org/github/reponomics/PolicyChecks/default-branch-deletion-blocked/details.json"><img alt="Deletion blocked" src="https://policychecks.reponomics.org/github/reponomics/PolicyChecks/default-branch-deletion-blocked.svg"></a>
   <a href="https://policychecks.reponomics.org/github/reponomics/PolicyChecks/default-branch-linear-history-required/details.json"><img alt="Linear history" src="https://policychecks.reponomics.org/github/reponomics/PolicyChecks/default-branch-linear-history-required.svg"></a>
   <a href="https://policychecks.reponomics.org/github/reponomics/PolicyChecks/default-branch-signed-commits-required/details.json"><img alt="Signed commits" src="https://policychecks.reponomics.org/github/reponomics/PolicyChecks/default-branch-signed-commits-required.svg"></a>
@@ -94,6 +95,7 @@ The badge service reports that a setting is `enabled` when the GitHub API respon
 | Pull request required | Changes must reach the default branch through a pull request | `default-branch-pull-request-required` | `/repos/{owner}/{repo}/rules/branches/{branch}` |
 | Status checks | Status checks must pass before the default branch updates | `default-branch-status-checks-required` | `/repos/{owner}/{repo}/rules/branches/{branch}` |
 | Community health | GitHub's community profile score, rendered as `NN/100` | `community-health` | `/repos/{owner}/{repo}/community/profile` |
+| Coverage minimum | Configured minimum line coverage for pull requests into the default branch, rendered as a percentage | `coverage-minimum` | `/repos/{owner}/{repo}/rules/branches/{branch}` |
 
 Rule-based checks are evaluated against the repository's default branch.
 
@@ -104,6 +106,16 @@ The `secret-alert-resolution` badge reports `enabled` when GitHub returns an act
 GitHub lets maintainers select provider, generic, and custom patterns independently. The selected categories are retained in `details.matching_rules[].parameters.secret_types` on the badge's `details.json` endpoint. An enabled badge can therefore represent a subset of these categories. Secret push protection is a separate setting that blocks secrets at push time; secret alert resolution applies before pull requests merge.
 
 GitHub documents this rule as a public preview for customers with GitHub Secret Protection or GitHub Advanced Security; the feature documentation lists GitHub Team and Enterprise organizations. The repository must have the relevant protection product and secret scanning enabled. PolicyChecks reports the active rule returned by GitHub without separately checking those prerequisites or evaluating bypass actors. An unknown badge does not establish whether the repository is eligible to enable the feature. See [GitHub's documentation on blocking merges that contain secrets](https://docs.github.com/en/code-security/how-tos/secure-your-secrets/prevent-future-leaks/block-merges-with-secrets).
+
+### Coverage minimum
+
+The `coverage-minimum` badge displays the configured minimum line coverage from active `code_coverage` rules for the default branch, such as `coverage minimum | 95%`. It reports GitHub's native coverage policy, not measured test coverage or thresholds configured in Codecov, Coveralls, or test runners. Positive minimums all use the same green color; the badge does not grade the chosen percentage.
+
+The value comes from `parameters.minimum_coverage`. If multiple applicable rules contain valid minimums, the badge reports the highest, following GitHub's [rule layering](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets#about-rule-layering). Values from 0 through 100 are accepted, including fractional percentages. It reports `disabled` only when every applicable coverage rule explicitly sets its minimum to `0`, which GitHub defines as disabling that threshold. An absent coverage rule produces `unknown`, because absence does not distinguish an unset policy from unavailable functionality; `details.reason` explains this without reporting an API error. A missing or invalid minimum in any matching rule, a malformed response, or an API failure also produces `unknown`, with an error in the details response.
+
+The details endpoint includes only the `minimum_coverage` parameter from matching coverage rules in `details.matching_rules`. Maximum coverage drop is a separate restriction that this badge neither reports nor evaluates. A disabled minimum therefore does not mean that all coverage restrictions are disabled.
+
+GitHub documents the coverage rule as a public preview requiring GitHub Code Quality and coverage uploads for the pull request branch. The rule does not wait for uploads to finish; GitHub recommends requiring each check associated with an expected upload. PolicyChecks reports the returned configuration without verifying those prerequisites, upload checks, actual coverage, classic branch protection, or bypass actors. See [GitHub's coverage threshold documentation](https://docs.github.com/en/code-security/how-tos/maintain-quality-code/restrict-code-coverage).
 
 ## How it works
 
@@ -135,7 +147,7 @@ Github's repository `/actions/permissions` endpoint reports whether that checkbo
 | `disabled` | The API clearly reported the setting as off. |
 | `unknown`  | Everything else.                             |
 
-`unknown` covers the App not being installed on the repository, authorization failures, rate limiting, failed requests, and any response that doesn't clearly answer the question. If the answer is ambiguous, the badge says so rather than guessing. Community health works the same way, except that the response is a percentage, instead of `enabled`/`disabled`.
+`unknown` covers the App not being installed on the repository, authorization failures, rate limiting, failed requests, and any response that doesn't clearly answer the question. If the answer is ambiguous, the badge says so rather than guessing. Community health displays a numeric score as `NN/100`. Coverage minimum displays a configured positive threshold as a percentage, such as `95%`, and uses `disabled` for an explicit zero minimum. Both report `unknown` when their API evidence is inconclusive.
 
 ### Caching
 
