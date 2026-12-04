@@ -111,6 +111,71 @@ Preview deployments are useful for Worker code changes, but avoid making preview
 
 If a stricter promotion gate becomes necessary later, add a protected deploy branch and a manual promotion workflow. Do that only when there is a concrete need; otherwise it makes private maintenance fixes unnecessarily coupled to release mechanics.
 
+## Release Publication and Draft Recovery
+
+The `Release Please` workflow creates a draft release and its tag, archives the release commit, and generates a provenance attestation. The publishing job verifies the archive against the repository, workflow, source ref, and release SHA before attaching `policychecks-<tag>.tar.gz` and `policychecks-<tag>.tar.gz.sigstore.json`, then publishing. Both assets must be attached before publication because immutable releases lock their assets. This workflow publishes source archives; production deployment remains independent.
+
+Publication is safe to retry with the same verified files. While the release is a draft, the job replaces either existing asset using `gh release upload --clobber`. If the release is already published, the job downloads both expected assets and compares their bytes with the verified workflow artifacts. An exact match counts as success without modifying the release. Missing or different published assets fail the job and require investigation; even a regenerated attestation bundle may differ from the original bytes.
+
+### Retry the Original Run
+
+For a transient archive, attestation, upload, or publication failure, open the original `Release Please` run and choose **Re-run failed jobs**, or use:
+
+```bash
+gh run rerun RUN_ID --failed --repo reponomics/PolicyChecks
+```
+
+This preserves outputs from the successful release-creation job. It handles partial uploads, an upload followed by a failed publication request, and publication that succeeded despite a lost response. Inspect the rerun's result and confirm that the release is published with both assets.
+
+Do not use **Re-run all jobs** or a new manual workflow dispatch as a substitute: Release Please marks the release PR as processed when it creates the draft, so it may no longer return `release_created`, `tag_name`, or `sha`. The dependent jobs then cannot resume that release. Reruns also use the original workflow revision; a fix merged later will not change an older run's behavior. See [GitHub's rerun documentation](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs).
+
+### Recover from Retained Artifacts
+
+If the original run cannot be resumed but its `release-assets` artifact remains available, a maintainer can verify and publish that exact pair manually. First let any automatic publication attempt finish so it cannot race this recovery. Use an authenticated GitHub CLI account with release write access and run the following from a PolicyChecks checkout whose `origin` is `reponomics/PolicyChecks`. Replace the example tag and run ID with the affected release and the original run that produced its artifacts.
+
+The commands run in a subshell that stops on any failure. They resolve the release tag's commit, require the original run to have that same commit, and verify provenance for the normal `main` workflow before changing the draft.
+
+```bash
+(
+  set -euo pipefail
+  REPO=reponomics/PolicyChecks
+  TAG=v0.8.0
+  RUN_ID=123456789
+  SOURCE_REF=refs/heads/main
+  RECOVERY_DIR=$(mktemp -d)
+  trap 'rm -rf "$RECOVERY_DIR"' EXIT
+
+  git fetch origin "refs/tags/${TAG}:refs/tags/${TAG}"
+  RELEASE_SHA=$(git rev-parse "${TAG}^{commit}")
+  RUN_SHA=$(gh run view "$RUN_ID" --repo "$REPO" --json headSha --jq '.headSha')
+  test "$RUN_SHA" = "$RELEASE_SHA"
+
+  gh run download "$RUN_ID" --repo "$REPO" --name release-assets --dir "$RECOVERY_DIR"
+  ARCHIVE="$RECOVERY_DIR/policychecks-${TAG}.tar.gz"
+  BUNDLE="${ARCHIVE}.sigstore.json"
+  gh attestation verify "$ARCHIVE" \
+    --bundle "$BUNDLE" \
+    --repo "$REPO" \
+    --signer-workflow "$REPO/.github/workflows/release-please.yml" \
+    --source-ref "$SOURCE_REF" \
+    --source-digest "$RELEASE_SHA"
+
+  IS_DRAFT=$(gh release view "$TAG" --repo "$REPO" --json isDraft --jq '.isDraft')
+  test "$IS_DRAFT" = true
+  gh release upload "$TAG" "$ARCHIVE" "$BUNDLE" --clobber --repo "$REPO"
+  gh release edit "$TAG" --draft=false --repo "$REPO"
+  gh release view "$TAG" --repo "$REPO" --json isDraft,url,assets
+)
+```
+
+If publication fails after uploading, repeat the procedure while the release is still a draft. If it has already been published, the draft check intentionally stops the manual procedure: download the two published assets and compare them with the verified originals, as the workflow does, rather than attempting to replace them. The [GitHub CLI upload documentation](https://cli.github.com/manual/gh_release_upload) describes replacement behavior.
+
+### Missing Artifacts or a Release SHA Mismatch
+
+If the workflow artifact expired but both files were already attached to the draft, download those exact files with `gh release download` into a fresh directory and perform the same provenance verification against the independently resolved release SHA before publishing. Do not substitute a newly generated archive for the attested file: the attestation must verify the exact bytes being uploaded.
+
+The `Check release commit matches this run` failure cannot be fixed by retrying the same job: reruns retain the original `GITHUB_SHA`. If the run and release commits differ, or no valid archive and bundle remain, leave the draft unpublished. Recovery requires a separately reviewed execution at the exact release commit that generates and verifies a new archive and attestation. Simply checking out that commit in a run started from newer `main` does not satisfy the provenance policy. The current workflow has no input for resuming an arbitrary existing draft; arrange that recovery execution explicitly rather than removing the SHA check, moving the tag, or publishing without verified assets.
+
 ## Manual Monitoring
 
 During installation testing or operational debugging, run:
